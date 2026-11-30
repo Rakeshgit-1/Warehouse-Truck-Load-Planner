@@ -35,7 +35,7 @@ class Consignment{
 			return volume;
 		}
 		~Consignment(){
-			cout<<"\Consignment Object Destroyed: "<<id<<endl;
+			cout<<"\nConsignment Object Destroyed: "<<id<<endl;
 		}
 };
 class Truck{
@@ -80,53 +80,128 @@ class Truck{
 				cout<<"Loaded Volume: "<<loadedVolume<<" m3 "<<endl;
 			
 			}
+			double getLoadedWeight() const {
+				return loadedWeight;
+			}
+			double getLoadedVolume() const {
+				return loadedVolume;
+			}
+			double getMaxWeight() const {
+				return maxWeight;
+			}
+			double getMaxVolume() const {
+				return maxVolume;
+			}
 			~Truck(){
-				cout<<"Truck Destroyed: "<<truckId<<endl;
+				cout<<"\nTruck Object Destroyed: "<<truckId<<endl;
 			}
 };
-int main(){
-	int n , i , truckCount , j;
-	
-	cout<<"Enter the Number of Trucks: ";
-	cin>>truckCount;
-	
-	cout<<"Enter the Number of Consignment: ";
-	cin>>n;
-	
-	Truck*t = new Truck[truckCount];
-	Consignment*c = new Consignment[n];
-	
-	cout<<"\n---Enter the Truck Details---\n";
-	for(i=0; i<truckCount; i++){
-		t[i].input(i+1);
-	}
-	cout<<"\n---Enter the Consignment Details---\n ";
-	for(i=0; i<n; i++){
-		c[i].input(i+1);
-	}
-	cout<<"\n---Consignment Details---\n";
-	for(i=0; i<n; i++){
-		c[i].display();
-	}
-	cout<<"\n---First Fit Loading---\n";
-	for(i=0; i<n; i++){
-		bool placed = false;
-		for(j=0; j<truckCount; j++){
-			if(t[j].canload(c[i])){
-				cout<<"\nConsignment "<<i+1<<" Loaded in Truck "<<j+1<<endl;
-				placed = true ;
-				break;
+class LoadPlanner{
+	private:
+	    int truckCount;
+		int consignmentCount;
+
+		Truck* trucks;
+		Consignment* consignments;
+
+		int* assignedTruck; 
+
+	public:
+		LoadPlanner(int tc , int cc){
+			truckCount = tc;
+			consignmentCount = cc;
+
+			trucks = new Truck[truckCount];
+			consignments = new Consignment[consignmentCount];
+
+			assignedTruck = new int[consignmentCount];
+			for(int i=0; i<consignmentCount; i++){
+				assignedTruck[i] = -1; 
 			}
 		}
-		if(!placed){
-			cout<<"\nConsignment "<<i+1<<" Could Not Be Loaded!"<<endl;
+		void inputDetails(){
+			cout<<"\n---Enter the Truck Details---\n";
+			for(int i=0; i<truckCount; i++){
+				trucks[i].input(i+1);
+			}
+			cout<<"\n---Enter the Consignment Details---\n ";
+			for(int i=0; i<consignmentCount; i++){
+				consignments[i].input(i+1);
+			}
 		}
-	}
-	cout<<"\n---Final Truck Details---\n";
-	for(i=0; i<truckCount; i++){
-		t[i].display();
-	}
-	delete[] c;
-	delete[] t;
+		void firstFit(){
+			cout<<"\n---First Fit Loading---\n";
+			for(int i=0; i<consignmentCount; i++){
+				bool placed = false;
+				for(int j=0; j<truckCount; j++){
+					if(trucks[j].canload(consignments[i])){
+						assignedTruck[i]=j+1;
+						cout<<"\nConsignment "<<i+1<<" Loaded in Truck "<<j+1<<endl;
+						placed = true ;
+						break;
+					}
+				}
+				if(!placed){
+					cout<<"\nConsignment "<<i+1<<" Could Not Be Loaded!"<<endl;
+				}
+			}
+		}
+		void displayResults() const{
+			cout<<"\n---Final Truck Details---\n";
+			for(int i=0; i<truckCount; i++){
+				cout<<"\nTruck ID: "<<i+1<<endl;
+				cout<<"Loaded Consignments: ";
+				bool found = false;
+				for(int j=0; j<consignmentCount; j++){
+					if(assignedTruck[j]==i+1){
+						cout<<j+1<<" ";
+						found = true;
+					}
+				}
+				if(!found){
+					cout<<"No Consignments Loaded";
+				}
+				cout<<endl;
+				cout<<"Loaded Weight: "<<trucks[i].getLoadedWeight()<<" kg "<<endl;
+				cout<<"Loaded Volume: "<<trucks[i].getLoadedVolume()<<" m3 "<<endl;
+				
+				double weightUtilization = (trucks[i].getLoadedWeight() / trucks[i].getMaxWeight()) * 100;
+				double volumeUtilization = (trucks[i].getLoadedVolume() / trucks[i].getMaxVolume()) * 100;
+				cout<<"Weight Utilization: "<<weightUtilization<<"%"<<endl;
+				cout<<"Volume Utilization: "<<volumeUtilization<<"%"<<endl;
+			}
+			cout<<"\n---Unplaced Consignments---\n";
+			bool unplaced=false;
+			for(int i=0; i<consignmentCount; i++){
+				if(assignedTruck[i]==-1){
+					cout<<"Consignment "<<i+1<<endl;
+					unplaced=true;
+				}
+			}
+			if(!unplaced){
+				cout<<"All consignments were successfully loaded."<<endl;
+			}
+		}
+		~LoadPlanner(){
+			delete[] trucks;
+			delete[] consignments;
+			delete[] assignedTruck;
+			cout<<"\nLoadPlanner Object Destroyed"<<endl;
+		}
+	};
+int main(){
+	int tc, cc;
+	cout<<"Enter the Number of Trucks: ";
+	cin>>tc;	
+	cout<<"Enter the Number of Consignments: ";
+	cin>>cc;
+	LoadPlanner planner(tc, cc);
+
+	planner.inputDetails();
+
+	planner.firstFit();
+
+	planner.displayResults();
+	
 	return 0;
 }
